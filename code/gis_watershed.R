@@ -154,4 +154,7 @@ sf_wsd <- list.files(
   lapply(FUN = readRDS) %>% 
   bind_rows()
 
+saveRDS(sf_wsd,
+        file = paste0("data_fmt/sf_wsd.rds"))
+
 mapview(sf_wsd, map.types = "OpenStreetMap")
