@@ -41,34 +41,32 @@ sf_site_bioclim <- extract(x = spr_bioclim,
 # test <- crop(spr_test, sf_wsd)
 
 fnm <- list.files(path = "data_src",
-                  pattern = "2005",
+                  pattern = "CHELSA_pr_\\d{1,2}_2005_V.2.1.tif",
                   full.names = TRUE)
 
-list_crop <- lapply(fnm[str_detect(fnm, "_2005_V.2.1")],
-                    FUN = rast) %>% 
-  sprc() %>% 
-  crop(sf_wsd) 
+list_prec <- lapply(fnm,
+                    FUN = function(fnm) {
+                      
+                     x <-  rast(fnm) %>% 
+                        crop(sf_wsd)
+                      
+                      ## name raster
+                      names(x) <- str_extract(fnm, "pr_\\d{1,2}")
+                      
+                      ## return
+                      x
+                    })
 
-list_rename <- lapply(list_crop, function(x) {
-  varnames(x)[1] <- "prec"
-  return(x)
-})
-
-sf_prec <- rast(list_rename)
-spr_avg_prec <- mean(sf_prec, na.rm = TRUE)
-
-# mapview(sf_avg_prec,
-#         layer.name = "prec")
+spr_prec <- do.call(what = c,
+                    args = list_prec)
 
 # exact_extract of the avg monthly prec data
-df_prec <- exact_extract(x = spr_avg_prec,
-                                 y = sf_wsd,
-                                 fun = "mean",
-                                 append_cols = c("pid","site","tifid","area",
-                                                 "x","y","x0","y0","geometry"),
-                                 progress = FALSE) %>% 
-  as_tibble() %>% 
-  rename(precipitation = mean)
+df_prec <- exact_extract(x = spr_prec,
+                         y = sf_wsd,
+                         fun = "weighted_mean",
+                         weights = "area",
+                         append_cols = "site",
+                         progress = FALSE)
 
 sf_watershed_prec <- sf_wsd %>% 
   left_join(df_prec,
@@ -76,5 +74,5 @@ sf_watershed_prec <- sf_wsd %>%
 
 ggplot() +
   geom_sf(data = sf_watershed_prec,
-          aes(fill = precipitation)) +
+          aes(fill = weighted_mean.pr_01)) +
   scale_fill_viridis_c()
