@@ -44,7 +44,7 @@ fnm <- list.files(path = "data_src",
                   pattern = "CHELSA_pr_\\d{1,2}_2005_V.2.1.tif",
                   full.names = TRUE)
 
-list_crop <- lapply(fnm,
+list_prec <- lapply(fnm,
                     FUN = function(file) {
                       ## read raster and crop
                       x <- rast(file) %>% 
@@ -57,21 +57,16 @@ list_crop <- lapply(fnm,
                       x
                     })
 
-sf_prec <- rast(list_rename)
-spr_avg_prec <- mean(sf_prec, na.rm = TRUE)
-
-# mapview(sf_avg_prec,
-#         layer.name = "prec")
+spr_prec <- do.call(what = c,
+                    args = list_prec)
 
 # exact_extract of the avg monthly prec data
-df_prec <- exact_extract(x = spr_avg_prec,
+df_prec <- exact_extract(x = spr_prec,
                          y = sf_wsd,
-                         fun = "mean",
-                         append_cols = c("pid","site","tifid","area",
-                                         "x","y","x0","y0","geometry"),
-                         progress = FALSE) %>% 
-  as_tibble() %>% 
-  rename(precipitation = mean)
+                         fun = "weighted_mean",
+                         weights = "area",
+                         append_cols = "site",
+                         progress = FALSE)
 
 sf_watershed_prec <- sf_wsd %>% 
   left_join(df_prec,
