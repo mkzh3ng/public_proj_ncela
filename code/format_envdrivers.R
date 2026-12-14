@@ -41,18 +41,21 @@ sf_site_bioclim <- extract(x = spr_bioclim,
 # test <- crop(spr_test, sf_wsd)
 
 fnm <- list.files(path = "data_src",
-                  pattern = "2005",
+                  pattern = "CHELSA_pr_\\d{1,2}_2005_V.2.1.tif",
                   full.names = TRUE)
 
-list_crop <- lapply(fnm[str_detect(fnm, "_2005_V.2.1")],
-                    FUN = rast) %>% 
-  sprc() %>% 
-  crop(sf_wsd) 
-
-list_rename <- lapply(list_crop, function(x) {
-  varnames(x)[1] <- "prec"
-  return(x)
-})
+list_crop <- lapply(fnm,
+                    FUN = function(file) {
+                      ## read raster and crop
+                      x <- rast(file) %>% 
+                        crop(sf_wsd)
+                      
+                      ## name raster
+                      names(x) <- str_extract(file, "pr_\\d{1,2}")
+                      
+                      ## return
+                      x
+                    })
 
 sf_prec <- rast(list_rename)
 spr_avg_prec <- mean(sf_prec, na.rm = TRUE)
